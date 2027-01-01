@@ -10,8 +10,11 @@ DIR=$(dirname "$0")
 cd "$DIR"
 
 # Base directory structure
-rm -rf pack/simcb/macos-intel/
-mkdir -p pack/simcb/macos-intel/
+rm -rf pack/simcb/macos/
+mkdir -p pack/simcb/macos/
+
+# Build a universal binary, so it runs on Apple silicon and on Intel Macs
+export CMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 
 # Build firmware
 pushd ../firmware > /dev/null
@@ -21,4 +24,4 @@ cmake --build --preset simcb-macos-release
 popd
 
 # Copy firmware files
-cp -r ../firmware/build/simcb-macos/Release/SimCB pack/simcb/macos-intel/
+cp -r ../firmware/build/simcb-macos/Release/SimCB pack/simcb/macos/
