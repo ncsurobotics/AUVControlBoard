@@ -1,5 +1,7 @@
 # AUV Control Board
 
+[![Nix](https://github.com/ncsurobotics/AUVControlBoard/actions/workflows/nix.yml/badge.svg?branch=main)](https://github.com/ncsurobotics/AUVControlBoard/actions/workflows/nix.yml) [![Build Release Package](https://github.com/ncsurobotics/AUVControlBoard/actions/workflows/build_release.yml/badge.svg?branch=main)](https://github.com/ncsurobotics/AUVControlBoard/actions/workflows/build_release.yml)
+
 Motion controller for Autonomous Underwater Vehicles (AUVs) supporting motion in 6 degrees of freedom. Designed for vehicles with fixed position thrusters.
 
 The Control Board is a coprocessor designed to assist a main computer (typically an embedded Linux computer) control the vehicle.
