@@ -81,7 +81,9 @@ jobs:
 
   SimCBWindows:
     name: SimCB for Windows
-    runs-on: windows-latest
+    # The simcb-win preset uses the Visual Studio 2022 generator, and
+    # windows-latest has only Visual Studio 2026
+    runs-on: windows-2022
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

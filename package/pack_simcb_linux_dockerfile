@@ -1,7 +1,12 @@
 FROM debian:buster
 WORKDIR /
-# Buster is end of life, so its packages are only on archive.debian.org
-RUN echo "deb http://archive.debian.org/debian buster main" > /etc/apt/sources.list
+# Buster is end of life, so its packages are only on archive.debian.org.
+# The image has libc6 from the security updates, so the security archive
+# must also be listed, or build-essential cannot install libc6-dev.
+RUN printf '%s\n' \
+    "deb http://archive.debian.org/debian buster main" \
+    "deb http://archive.debian.org/debian-security buster/updates main" \
+    > /etc/apt/sources.list
 RUN apt-get update
 RUN apt-get install -y build-essential wget ninja-build
 RUN wget https://github.com/Kitware/CMake/releases/download/v3.28.0-rc3/cmake-3.28.0-rc3-linux-x86_64.sh
