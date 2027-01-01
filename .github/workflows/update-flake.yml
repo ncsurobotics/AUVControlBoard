@@ -5,35 +5,57 @@ on:
     - cron: '0 0 * * 0'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Update the lock file on a branch, test it with CI Nix, and push it to main only if CI passes.
+# There is no PR: a PR opened with GITHUB_TOKEN gets no CI run without a manual approval.
 jobs:
   update:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
+    outputs:
+      sha: ${{ steps.update.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: DeterminateSystems/nix-installer-action@main
 
-      - uses: DeterminateSystems/update-flake-lock@main
+      - name: Update the lock file
         id: update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          nix flake update --commit-lock-file --option commit-lock-file-summary "chore(flake): update inputs"
+          if [ "$(git rev-parse HEAD)" = "$before" ]; then
+            echo "The inputs are up to date."
+            exit 0
+          fi
+          # CI Nix checks out this branch. A push with GITHUB_TOKEN starts no other workflow
+          git push --force origin HEAD:refs/heads/update-flake-lock
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: update
+    if: needs.update.outputs.sha != ''
+    uses: ./.github/workflows/ci-nix.yml
+    with:
+      ref: ${{ needs.update.outputs.sha }}
+
+  push:
+    needs: [update, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
         with:
-          pr-title: "chore(flake): update inputs"
-          commit-msg: "chore(flake): update inputs"
-          pr-labels: dependencies
-          pr-assignees: ${{ github.repository_owner }}
+          ref: ${{ needs.update.outputs.sha }}
 
-      - name: Enable auto-merge
-        if: steps.update.outputs.pull-request-number != ''
+      # Not forced: if main moved since the update, this push fails, and the next run updates again
+      - name: Push the update to main
         run: |
-          gh pr merge --auto --squash "${{ steps.update.outputs.pull-request-number }}"
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Wait for CI
-        if: steps.update.outputs.pull-request-number != ''
-        run: |
-          gh pr checks "${{ steps.update.outputs.pull-request-number }}" --watch --fail-fast
-        env:
-          GH_TOKEN: ${{ github.token }}
+          git push origin HEAD:refs/heads/main
+          git push origin --delete update-flake-lock

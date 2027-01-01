@@ -1,10 +1,19 @@
 name: "CI Nix"
 on:
-  # Run only when pushing to master branch, and making PRs
+  # Run when pushing to the main branch, and on PRs
   push:
     branches:
-      - master
+      - main
   pull_request:
+  # Update Flake runs this on its lock update before it pushes the update to main
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to test"
+        type: string
+        required: true
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -13,6 +22,9 @@ jobs:
         os: [ubuntu-latest, macos-14]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Empty for push and pull_request, so checkout uses the commit of the event
+          ref: ${{ inputs.ref }}
       - uses: nixbuild/nix-quick-install-action@v33
       - name: Install omnix
         run: nix --accept-flake-config profile install "github:juspay/omnix"
