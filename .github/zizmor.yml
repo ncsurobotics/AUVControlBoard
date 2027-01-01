@@ -1,0 +1,8 @@
+# The shared workflows of the organization run at their latest commit on main, so a change there
+# reaches each repository. Each other action stays pinned to a commit SHA
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "ncsurobotics/*": ref-pin
+        "*": hash-pin

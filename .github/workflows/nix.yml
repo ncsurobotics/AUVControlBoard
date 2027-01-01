@@ -1,0 +1,42 @@
+# Checks the flake on pushes and PRs, and updates flake.lock each week.
+# A commit made with GITHUB_TOKEN starts no other workflow, so the next push checks an update again.
+# The jobs run the shared workflow in ncsurobotics/.github, so a change there reaches each repository.
+name: Nix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 0 * * 0' # Sundays at 00:00 UTC
+  workflow_dispatch: # start an update now
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    permissions:
+      contents: read # check out the repository
+    # A new push to a PR cancels its older check
+    concurrency:
+      group: nix-check-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    uses: ncsurobotics/.github/.github/workflows/nix.yml@main
+    with:
+      check: om-ci
+
+  update:
+    name: Update
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write # commit the update to main
+    # One update at a time
+    concurrency:
+      group: nix-update
+      cancel-in-progress: false
+    uses: ncsurobotics/.github/.github/workflows/nix.yml@main
+    with:
+      check: om-ci
+      update: true
