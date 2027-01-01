@@ -1,0 +1,14 @@
+# Keep the pinned action SHAs (and their version comments) up to date
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release, so a bad or hijacked release can be pulled first
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"

@@ -1,4 +1,5 @@
-name: "CI Nix"
+name: CI Nix
+
 on:
   # Run when pushing to the main branch, and on PRs
   push:
@@ -9,23 +10,32 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: "The commit to test"
+        description: The commit to test
         type: string
         required: true
+
 permissions:
-  contents: read
+  contents: read # check out the repository
+
 jobs:
   build:
+    name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    # A new push to a PR cancels its older run. Job level, so the group does not clash with a caller's
+    concurrency:
+      group: ci-nix-${{ matrix.os }}-${{ inputs.ref || github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       matrix:
         os: [ubuntu-latest, macos-14]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Empty for push and pull_request, so checkout uses the commit of the event
           ref: ${{ inputs.ref }}
-      - uses: nixbuild/nix-quick-install-action@v33
-      - name: Install omnix
-        run: nix --accept-flake-config profile install "github:juspay/omnix"
-      - run: om ci
+          persist-credentials: false
+      - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+      - name: Run omnix CI
+        # Pinned to omnix v1.3.2. --accept-flake-config trusts the binary cache that omnix names
+        run: nix --accept-flake-config run "github:juspay/omnix/ccda191140205c0cd1aa95bec4bb0726c0146496" -- ci

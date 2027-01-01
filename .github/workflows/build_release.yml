@@ -1,16 +1,33 @@
 name: Build Release Package
+
 on:
-  workflow_dispatch
+  workflow_dispatch:
+
+permissions:
+  contents: read # check out the repository. Artifacts use their own token
+
+# A new run cancels an older run on the same branch
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   BasePackage:
+    name: Firmware, interface and docs
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get install -y ninja-build cmake build-essential gcc-arm-none-eabi
-      # The system Python of the runner refuses pip installs (PEP 668)
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.x"
+          persist-credentials: false
+      - name: Install the build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake build-essential gcc-arm-none-eabi
+      # The system Python of the runner refuses pip installs (PEP 668)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
       - working-directory: ./docs
         run: python3 -m pip install -r requirements.txt
       - working-directory: ./package
@@ -23,73 +40,90 @@ jobs:
         run: ./pack_iface.sh
       - working-directory: ./package
         run: ./pack_docs.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: base
           path: ./package/pack/*
           retention-days: 1
+
   SimCBLinux:
+    name: SimCB for Linux
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - working-directory: ./package
         run: ./pack_simcb_linux.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simcb-linux
           path: ./package/pack/*
           retention-days: 1
+
   SimCBMacOS:
+    name: SimCB for macOS
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: brew install cmake ninja
       - working-directory: ./package
         run: ./pack_simcb_macos.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simcb-macos
           path: ./package/pack/*
           retention-days: 1
+
   SimCBWindows:
+    name: SimCB for Windows
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: choco install cmake ninja
       - working-directory: ./package
         run: ./pack_simcb_win.cmd
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simcb-windows
           path: ./package/pack/*
           retention-days: 1
+
   CombinePackage:
+    name: Combine the package
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [SimCBWindows, SimCBMacOS, SimCBLinux, BasePackage]
     steps:
       - run: mkdir pack
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: base
           path: pack/
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: simcb-linux
           path: pack/
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: simcb-macos
           path: pack/
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: simcb-windows
           path: pack/
-      - run: chmod +x pack/simcb/linux-amd64/SimCB
-      - run: chmod +x pack/simcb/linux-amd64/SimCB.run
-      - run: chmod +x pack/simcb/macos/SimCB
+      # Artifacts do not keep file modes
+      - run: chmod +x pack/simcb/linux-amd64/SimCB pack/simcb/linux-amd64/SimCB.run pack/simcb/macos/SimCB
       - working-directory: pack
         run: zip -r ../pack.zip ./*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-package
           path: pack.zip
