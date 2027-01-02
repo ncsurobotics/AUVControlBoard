@@ -1315,7 +1315,9 @@ void cmdctrl_send_heartbeat(void){
 }
 
 void cmdctrl_simhijack(bool hijack){
+#if !defined(CONTROL_BOARD_V1) && !defined(CONTROL_BOARD_V2)
     hijack = true; // SIMCB only supports SIMHIJACK mode
+#endif
 
     if(hijack){
         // Reset data received from simulator

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20.0)
 project(ControlBoard C ASM)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 
 ## Remove items from a list if they contain a specific substring

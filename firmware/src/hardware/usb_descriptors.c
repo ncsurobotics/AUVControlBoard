@@ -315,7 +315,7 @@ uint16_t const* tud_descriptor_string_cb(uint8_t index, uint16_t langid){
         const volatile uint32_t word2 = LL_GetUID_Word2();
         uint32_t *data = (uint32_t[]){word2, word1, word0};
         unsigned int idx = 1;
-        for(unsigned int w = 0; w < 4; ++w){
+        for(unsigned int w = 0; w < 3; ++w){
             _desc_str[idx++] = translation[(data[w] & 0xF0000000) >> 28];
             _desc_str[idx++] = translation[(data[w] & 0x0F000000) >> 24];
             _desc_str[idx++] = translation[(data[w] & 0x00F00000) >> 20];
